@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>QR Replicate — Crisp Digital Metro Ticket QR</title>
+  <meta name="description" content="Scan folded or creased paper metro tickets and instantly replicate a crisp, high-contrast digital QR code that gate scanners read effortlessly." />
+  <meta name="theme-color" content="#FFFFFF" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="QR Replicate" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body data-view="pass">
+  <div class="app-shell">
+    <!-- Minimalist Top Header (mirrors clean avatar + bare right icons) -->
+    <header class="topbar">
+      <button id="btn-home-logo" type="button" class="avatar-btn" aria-label="QR Replicate home" title="QR Replicate">
+        <img src="/icons/icon.svg" alt="" class="avatar-img" width="38" height="38" />
+      </button>
+
+      <div class="topbar-icons">
+        <button id="btn-top-gate" type="button" class="bare-icon-btn" aria-label="Open Gate Mode or scan QR" title="Quick Gate / Scan">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <path d="M14 14h3v3h-3z"></path>
+            <path d="M17 17h4v4h-4z"></path>
+            <path d="M14 21h1"></path>
+            <path d="M21 14v1"></path>
+          </svg>
+        </button>
+        <button id="btn-sound-toggle" type="button" class="bare-icon-btn" aria-label="Mute scan chime" title="Toggle scan chime" aria-pressed="true">
+          <svg id="icon-sound-on" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="icon-sound-off" class="hidden" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Primary Column (Hero Summary + 4 Quick Tiles + Activity + List Card) -->
+      <div class="col-primary">
+        <!-- Hero Status Block (reference Total value hierarchy) -->
+        <section class="hero-block" aria-label="Current ticket status">
+          <div class="hero-label-row">
+            <span class="hero-label">QR Replicate</span>
+            <button id="btn-hero-info" type="button" class="micro-info-btn" aria-label="About on-device scanning" title="Tickets stay on your device and work offline">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="16" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+              </svg>
+            </button>
+          </div>
+          <h1 id="hero-title" class="hero-title">Ready to scan</h1>
+          <button id="hero-meta-btn" type="button" class="hero-sub-row">
+            <span class="hero-trend-icon" aria-hidden="true">↗</span>
+            <span id="hero-subtitle" class="hero-sub-text">On-device · Works offline</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="hero-chevron" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+        </section>
+
+        <!-- 4-Tile Quick Action Grid (mirrors Send / Receive / Swap / Buy) -->
+        <section class="action-grid" aria-label="Quick actions">
+          <button id="tile-scan" type="button" class="action-tile">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+              <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+              <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+              <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+              <line x1="7" y1="12" x2="17" y2="12"></line>
+            </svg>
+            <span>Scan</span>
+          </button>
+
+          <label for="file-ticket-input" class="action-tile" tabindex="0">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="19" x2="12" y2="5"></line>
+              <polyline points="5 12 12 5 19 12"></polyline>
+            </svg>
+            <span>Upload</span>
+          </label>
+
+          <button id="tile-gate" type="button" class="action-tile">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <polyline points="9 21 3 21 3 15"></polyline>
+              <line x1="21" y1="3" x2="14" y2="10"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+            <span>Gate</span>
+          </button>
+
+          <button id="tile-create" type="button" class="action-tile">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Create</span>
+          </button>
+        </section>
+
+        <input id="file-ticket-input" type="file" accept="image/*" class="sr-only" />
+
+        <!-- Status feedback banner -->
+        <div id="scan-status" class="status-banner hidden" role="status" aria-live="polite"></div>
+
+        <!-- Activity / Recent Section (mirrors Activity pill rows) -->
+        <section id="section-activity" class="block-section" aria-label="Recent scans">
+          <div class="section-header">
+            <h2 class="section-title">Recent</h2>
+            <button id="btn-view-all-recent" type="button" class="section-link">View all</button>
+          </div>
+          <div id="activity-list" class="activity-list">
+            <!-- Populated dynamically with recent scans or friendly quick-start rows -->
+          </div>
+        </section>
+
+        <!-- Saved / Tools Grouped Card (mirrors Watchlist borderless soft card) -->
+        <section id="section-tools" class="block-section" aria-label="Gate tools and passes">
+          <div class="section-header">
+            <h2 class="section-title">Quick passes</h2>
+            <button id="btn-clear-recent" type="button" class="section-link section-link-muted hidden">Clear all</button>
+          </div>
+          <div class="grouped-card" id="watchlist-card">
+            <button id="btn-demo-ticket" type="button" class="group-row">
+              <span class="row-circle circle-emerald" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+              </span>
+              <span class="row-main">
+                <span class="row-title">Sample metro ticket</span>
+                <span class="row-sub">Test scan-to-QR flow instantly</span>
+              </span>
+              <span class="row-end">
+                <span class="row-value">Try</span>
+                <span class="row-delta positive">Demo</span>
+              </span>
+            </button>
+
+            <button id="btn-row-boost-upload" type="button" class="group-row">
+              <span class="row-circle circle-neutral" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="4"></circle>
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                </svg>
+              </span>
+              <span class="row-main">
+                <span class="row-title">Crease boost photo</span>
+                <span class="row-sub">Clears shadows on folded paper</span>
+              </span>
+              <span class="row-end">
+                <span class="row-value">Auto</span>
+                <span class="row-delta positive">Ready</span>
+              </span>
+            </button>
+
+            <button id="btn-row-manual" type="button" class="group-row">
+              <span class="row-circle circle-neutral" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                </svg>
+              </span>
+              <span class="row-main">
+                <span class="row-title">Paste ticket data</span>
+                <span class="row-sub">Exact text, link, or ticket code</span>
+              </span>
+              <span class="row-end">
+                <span class="row-value">Manual</span>
+                <span class="row-delta">0s</span>
+              </span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Secondary Column / Focused Mobile Views: Digital QR Pass, Live Scanner, Manual Create, History -->
+      <div class="col-stage">
+        <!-- Digital QR Pass Panel (visible on desktop right column, or active on mobile when ticket exists) -->
+        <section id="panel-pass" class="soft-panel view-panel" aria-label="Digital QR pass">
+          <!-- Empty state -->
+          <div id="ticket-empty" class="empty-stage">
+            <div class="empty-badge" aria-hidden="true">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+                <path d="M14 14h3v3h-3z"></path>
+                <path d="M17 17h4v4h-4z"></path>
+              </svg>
+            </div>
+            <h2 class="empty-title">No active ticket yet</h2>
+            <p class="empty-desc">Scan a folded paper ticket or try a sample to generate a crisp, flat digital QR code.</p>
+            <div class="empty-btns">
+              <button id="btn-empty-scan" type="button" class="pill-btn pill-dark">Start camera</button>
+              <button id="btn-empty-demo" type="button" class="pill-btn pill-light">Try sample</button>
+            </div>
+          </div>
+
+          <!-- Active replicated QR state -->
+          <div id="ticket-active" class="active-pass hidden">
+            <div class="pass-top">
+              <div class="pass-title-wrap">
+                <span id="ticket-badge" class="soft-tag">Replicated</span>
+                <input
+                  id="ticket-label-input"
+                  type="text"
+                  class="pass-title-input"
+                  maxlength="40"
+                  value="Metro Ticket"
+                  aria-label="Ticket label"
+                />
+              </div>
+              <button id="btn-new-scan" type="button" class="mini-pill-btn">Scan next</button>
+            </div>
+
+            <div class="chip-row" aria-label="Quick ticket labels">
+              <button type="button" class="label-chip" data-label="Entry Gate">Entry</button>
+              <button type="button" class="label-chip" data-label="Exit Gate">Exit</button>
+              <button type="button" class="label-chip" data-label="Return Ticket">Return</button>
+              <button type="button" class="label-chip" data-label="Pass 2">Pass 2</button>
+            </div>
+
+            <!-- Pure white QR stage (high contrast for optical metro readers) -->
+            <button
+              id="btn-open-fullscreen"
+              type="button"
+              class="qr-white-card"
+              aria-label="Open full-screen gate mode"
+              title="Tap for full-screen gate mode"
+            >
+              <div id="qr-container" class="qr-container size-standard"></div>
+              <span class="qr-caption">Tap for full-screen gate mode</span>
+            </button>
+
+            <button id="btn-gate-mode" type="button" class="pill-btn pill-dark pill-block">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+              Open Gate Mode
+            </button>
+
+            <div class="controls-row">
+              <div class="ctrl-block">
+                <span class="ctrl-label">Size</span>
+                <div class="segmented" role="group" aria-label="QR display size">
+                  <button type="button" class="seg-btn" data-size="compact">S</button>
+                  <button type="button" class="seg-btn active" data-size="standard">M</button>
+                  <button type="button" class="seg-btn" data-size="large">L</button>
+                </div>
+              </div>
+              <div class="ctrl-block">
+                <span class="ctrl-label">Correction</span>
+                <div class="segmented" role="group" aria-label="QR error correction level">
+                  <button type="button" class="seg-btn" data-ecl="L">L</button>
+                  <button type="button" class="seg-btn active" data-ecl="M">M</button>
+                  <button type="button" class="seg-btn" data-ecl="Q">Q</button>
+                  <button type="button" class="seg-btn" data-ecl="H">H</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="density-warning" class="soft-warning hidden" role="alert">
+              Dense code — try <strong>L</strong> or <strong>M</strong> and hold 8–10 cm from the reader.
+            </div>
+
+            <div class="utility-row">
+              <button id="btn-download-png" type="button" class="pill-btn pill-soft">Save PNG</button>
+              <button id="btn-copy-payload" type="button" class="pill-btn pill-soft">
+                <span id="copy-label">Copy</span>
+              </button>
+              <button id="btn-toggle-details" type="button" class="pill-btn pill-soft" aria-expanded="false" aria-controls="payload-details">
+                Inspect
+              </button>
+            </div>
+
+            <div id="payload-details" class="payload-details hidden">
+              <div class="detail-meta">
+                <span id="meta-format" class="meta-chip">Text</span>
+                <span id="meta-bytes" class="meta-chip">0 bytes</span>
+                <span id="meta-version" class="meta-chip">v1</span>
+                <span id="meta-method" class="meta-chip">Raw</span>
+              </div>
+              <pre id="payload-raw" class="payload-raw"></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- Live Camera & Photo Scanner Panel -->
+        <section id="panel-scan" class="soft-panel view-panel hidden" aria-label="Scan paper ticket">
+          <div class="panel-head-clean">
+            <div>
+              <h2 class="panel-heading">Scan ticket</h2>
+              <p class="panel-desc">Hold folded paper flat inside the frame, or drop a photo.</p>
+            </div>
+            <button id="btn-close-scan-panel" type="button" class="mini-pill-btn desktop-only">Back</button>
+          </div>
+
+          <div id="dropzone" class="scanner-stage is-idle" aria-label="Camera viewfinder and image drop zone">
+            <video id="scanner-video" class="scanner-video hidden" playsinline webkit-playsinline muted autoplay></video>
+            <canvas id="scanner-preview-canvas" class="scanner-preview hidden" aria-hidden="true"></canvas>
+
+            <div id="scanner-idle" class="scanner-idle">
+              <div class="idle-ring" aria-hidden="true">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+              </div>
+              <p class="idle-title">Camera ready</p>
+              <p class="idle-sub">Start live scan or choose a ticket photo</p>
+              <div class="empty-btns">
+                <button id="btn-start-camera" type="button" class="pill-btn pill-dark">Start camera</button>
+                <label for="file-ticket-input" class="pill-btn pill-light file-btn">Upload photo</label>
+              </div>
+            </div>
+
+            <div id="scanner-overlay" class="scanner-overlay hidden" aria-hidden="true">
+              <div class="reticle-frame">
+                <span class="corner tl"></span>
+                <span class="corner tr"></span>
+                <span class="corner bl"></span>
+                <span class="corner br"></span>
+                <span class="scan-line"></span>
+              </div>
+              <div class="overlay-hint" id="overlay-hint">Align QR inside frame</div>
+            </div>
+
+            <div id="camera-controls" class="camera-controls hidden">
+              <button id="btn-crease-boost" type="button" class="ctrl-pill" aria-pressed="false">Crease Boost</button>
+              <button id="btn-torch" type="button" class="ctrl-pill hidden" aria-pressed="false">Light</button>
+              <button id="btn-flip-camera" type="button" class="ctrl-pill hidden">Flip</button>
+              <button id="btn-stop-camera" type="button" class="ctrl-pill ctrl-stop">Stop</button>
+            </div>
+          </div>
+
+          <div class="scan-footer-row">
+            <label for="file-ticket-input" class="section-link file-btn">Choose from gallery</label>
+            <button id="btn-scan-demo" type="button" class="section-link section-link-emerald">Try sample ticket</button>
+          </div>
+        </section>
+
+        <!-- Manual Paste / Create Panel -->
+        <section id="panel-create" class="soft-panel view-panel hidden" aria-label="Create digital QR from text">
+          <div class="panel-head-clean">
+            <div>
+              <h2 class="panel-heading">Create from text</h2>
+              <p class="panel-desc">Paste exact ticket data, link, or code to build a flat QR.</p>
+            </div>
+            <button id="btn-close-create-panel" type="button" class="mini-pill-btn desktop-only">Back</button>
+          </div>
+
+          <form id="form-manual-qr" class="manual-form" novalidate>
+            <textarea
+              id="manual-payload"
+              class="clean-textarea"
+              rows="5"
+              placeholder="Paste exact ticket text, JSON, or link..."
+              spellcheck="false"
+            ></textarea>
+            <div class="manual-meta-row">
+              <span id="manual-byte-count" class="meta-hint">0 bytes</span>
+              <button id="btn-paste-clipboard" type="button" class="section-link">Paste clipboard</button>
+            </div>
+            <input
+              id="manual-label"
+              type="text"
+              class="clean-input"
+              maxlength="40"
+              placeholder="Label (e.g. Return Ticket, Entry Gate)"
+            />
+            <button id="btn-generate-manual" type="submit" class="pill-btn pill-dark pill-block">
+              Create Digital QR
+            </button>
+          </form>
+        </section>
+
+        <!-- Full History Panel -->
+        <section id="panel-history" class="soft-panel view-panel hidden" aria-label="All recent tickets">
+          <div class="panel-head-clean">
+            <div>
+              <h2 class="panel-heading">Recent history</h2>
+              <p class="panel-desc">Saved locally on this device only (up to 10 passes).</p>
+            </div>
+            <button id="btn-history-clear" type="button" class="mini-pill-btn">Clear all</button>
+          </div>
+          <div id="history-full-list" class="history-full-list"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Floating Liquid-Glass Bottom Navigation Pill + Detached Gate Action Circle -->
+  <div class="bottom-dock-wrap" aria-label="Primary navigation">
+    <nav class="glass-pill-nav" aria-label="Views">
+      <button id="nav-pass" type="button" class="dock-btn active" data-view="pass" aria-pressed="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="3"></rect>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <span>Pass</span>
+      </button>
+      <button id="nav-scan" type="button" class="dock-btn" data-view="scan" aria-pressed="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+          <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+          <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+          <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+          <line x1="7" y1="12" x2="17" y2="12"></line>
+        </svg>
+        <span>Scan</span>
+      </button>
+      <button id="nav-history" type="button" class="dock-btn" data-view="history" aria-pressed="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <polyline points="12 7 12 12 15 15"></polyline>
+        </svg>
+        <span>History</span>
+      </button>
+      <button id="nav-create" type="button" class="dock-btn" data-view="create" aria-pressed="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <line x1="12" y1="8" x2="12" y2="16"></line>
+          <line x1="8" y1="12" x2="16" y2="12"></line>
+        </svg>
+        <span>Create</span>
+      </button>
+    </nav>
+
+    <button id="dock-quick-action" type="button" class="glass-circle-fab" aria-label="Quick Gate Mode or scan" title="Quick Gate / Scan">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7" rx="1.2"></rect>
+        <rect x="14" y="3" width="7" height="7" rx="1.2"></rect>
+        <rect x="3" y="14" width="7" height="7" rx="1.2"></rect>
+        <path d="M14 14h3v3h-3z"></path>
+        <path d="M17 17h4v4h-4z"></path>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Full-Screen Gate Mode Overlay (Pure white for max scanner brightness) -->
+  <div id="gate-overlay" class="gate-overlay hidden" role="dialog" aria-modal="true" aria-label="Full-screen gate scan mode">
+    <div class="gate-topbar">
+      <div class="gate-title-group">
+        <span id="gate-label" class="gate-label">Metro Ticket</span>
+        <span id="gate-wakelock" class="gate-wakelock">Screen awake</span>
+      </div>
+      <button id="btn-close-gate" type="button" class="gate-close-btn" aria-label="Exit full-screen gate mode">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+        Done
+      </button>
+    </div>
+
+    <div class="gate-center">
+      <div id="gate-qr-container" class="gate-qr-container"></div>
+      <p class="gate-instruction">Hold 6–10 cm from scanner · Raise screen brightness to max</p>
+    </div>
+
+    <div class="gate-bottombar">
+      <div class="segmented segmented-light" role="group" aria-label="Full-screen QR size">
+        <button type="button" class="seg-btn" data-gate-size="220">Small</button>
+        <button type="button" class="seg-btn active" data-gate-size="300">Auto</button>
+        <button type="button" class="seg-btn" data-gate-size="380">Max</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast feedback -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/vendor/qr-libs.js"></script>
+  <script src="/scanner.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

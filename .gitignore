@@ -1,0 +1,18 @@
+node_modules/
+.env*
+.DS_Store
+*.log
+
+# Local environment / host dotfiles
+.android/
+.bash_logout
+.bashrc
+.cache/
+.config/
+.firebaserc
+.gemini/
+.gitconfig
+.gradle/
+.local/
+.profile
+upload/
