@@ -1,4 +1,4 @@
-const CACHE_NAME = 'reqr-v10';
+const CACHE_NAME = 'reqr-v11';
 const APP_ASSETS = [
   '/',
   '/index.html',

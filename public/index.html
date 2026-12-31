@@ -315,13 +315,11 @@
           </div>
         </section>
 
-        <!-- Live Camera & Photo Scanner Panel -->
-        <section id="panel-scan" class="soft-panel view-panel hidden" aria-label="Scan paper ticket">
-          <div class="panel-head-clean">
-            <div>
-              <h2 class="panel-heading">Scan ticket</h2>
-              <p class="panel-desc" id="scan-panel-desc">Hold 15–20 cm back for crisp focus, or tap Snap.</p>
-            </div>
+        <!-- Live Camera & Photo Scanner (Minimal Open-Canvas View) -->
+        <section id="panel-scan" class="scan-minimal view-panel hidden" aria-label="Scan paper ticket">
+          <div class="scan-minimal-head">
+            <h2 class="scan-minimal-title">Scan ticket</h2>
+            <button id="btn-scan-demo" type="button" class="section-link primary-link">Sample</button>
             <button id="btn-close-scan-panel" type="button" class="mini-pill-btn desktop-only">Back</button>
           </div>
 
@@ -333,19 +331,30 @@
 
             <div id="scanner-idle" class="scanner-idle">
               <div class="idle-ring" aria-hidden="true">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                  <circle cx="12" cy="13" r="4"></circle>
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+                  <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+                  <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+                  <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                  <line x1="7" y1="12" x2="17" y2="12"></line>
                 </svg>
               </div>
-              <p class="idle-title">Auto QR Scanner</p>
-              <p class="idle-sub">Start live scan or snap a sharp 48MP photo</p>
+              <p class="idle-title">Point at ticket QR</p>
+              <p class="idle-sub">Auto-scans live or snap a sharp photo</p>
               <div class="empty-btns">
                 <button id="btn-start-camera" type="button" class="pill-btn pill-primary">Start camera</button>
                 <label for="file-capture-input" class="pill-btn pill-light file-btn">Snap photo</label>
               </div>
             </div>
 
+            <!-- Live Zoom Bar cleanly positioned in top margin above reticle -->
+            <div id="camera-zoom-bar" class="camera-zoom-bar hidden" role="group" aria-label="Camera zoom">
+              <button type="button" class="zoom-btn active" data-zoom="1">1×</button>
+              <button type="button" class="zoom-btn" data-zoom="1.5">1.5×</button>
+              <button type="button" class="zoom-btn" data-zoom="2">2×</button>
+            </div>
+
+            <!-- Clean Apple-style viewfinder reticle with soft outer mask -->
             <div id="scanner-overlay" class="scanner-overlay hidden" aria-hidden="true">
               <div class="reticle-frame">
                 <span class="corner tl"></span>
@@ -354,28 +363,55 @@
                 <span class="corner br"></span>
                 <span class="scan-line"></span>
               </div>
-              <div class="overlay-hint" id="overlay-hint">Align QR inside frame · Tap to focus</div>
+              <div class="overlay-hint" id="overlay-hint">Align QR · Tap to focus</div>
             </div>
 
-            <!-- Live Zoom Selector (top of live frame) -->
-            <div id="camera-zoom-bar" class="camera-zoom-bar hidden" role="group" aria-label="Camera zoom">
-              <button type="button" class="zoom-btn active" data-zoom="1">1×</button>
-              <button type="button" class="zoom-btn" data-zoom="1.5">1.5×</button>
-              <button type="button" class="zoom-btn" data-zoom="2">2×</button>
-            </div>
-
+            <!-- Sleek Glass Circular Icon Controls -->
             <div id="camera-controls" class="camera-controls hidden">
-              <button id="btn-crease-boost" type="button" class="ctrl-pill" aria-pressed="false">Boost</button>
-              <label for="file-capture-input" class="ctrl-pill file-btn">Snap</label>
-              <button id="btn-torch" type="button" class="ctrl-pill hidden" aria-pressed="false">Light</button>
-              <button id="btn-flip-camera" type="button" class="ctrl-pill hidden">Flip</button>
-              <button id="btn-stop-camera" type="button" class="ctrl-pill ctrl-stop">Stop</button>
+              <button id="btn-crease-boost" type="button" class="cam-icon-btn" aria-pressed="false" aria-label="Crease boost" title="Crease boost">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4"></circle>
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                </svg>
+              </button>
+              <label for="file-capture-input" class="cam-icon-btn cam-shutter-btn file-btn" aria-label="Snap sharp photo" title="Snap photo">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+              </label>
+              <button id="btn-torch" type="button" class="cam-icon-btn hidden" aria-pressed="false" aria-label="Flashlight" title="Flashlight">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                </svg>
+              </button>
+              <button id="btn-flip-camera" type="button" class="cam-icon-btn hidden" aria-label="Switch camera" title="Flip camera">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 2v6h-6"></path>
+                  <path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path>
+                  <path d="M3 22v-6h6"></path>
+                  <path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path>
+                </svg>
+              </button>
+              <button id="btn-stop-camera" type="button" class="cam-icon-btn" aria-label="Stop camera" title="Stop camera">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
             </div>
           </div>
 
           <div class="scan-footer-row">
-            <label for="file-ticket-input" class="section-link file-btn">Choose photo</label>
-            <button id="btn-scan-demo" type="button" class="section-link primary-link">Try sample ticket</button>
+            <label for="file-ticket-input" class="scan-foot-link file-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+              <span>Upload photo</span>
+            </label>
+            <span class="scan-foot-meta">15–20 cm focus</span>
           </div>
         </section>
 

@@ -831,11 +831,11 @@
 
       clearTimeout(state.hintTimer);
       el.overlayHint.textContent = state.creaseBoost
-        ? 'Boost on · Hold 15–20 cm back'
-        : 'Align QR inside frame · Tap to focus';
+        ? 'Boost on'
+        : 'Align QR · Tap to focus';
       state.hintTimer = setTimeout(() => {
         if (state.scanning) {
-          el.overlayHint.textContent = 'Move slightly back (15–20 cm) · Try 2× or Snap';
+          el.overlayHint.textContent = 'Try 2× zoom or Snap';
         }
       }, 3600);
 
@@ -951,7 +951,7 @@
     }
     el.overlayHint.textContent = 'Refocusing…';
     setTimeout(() => {
-      if (state.scanning) el.overlayHint.textContent = 'Align QR inside frame';
+      if (state.scanning) el.overlayHint.textContent = 'Align QR · Tap to focus';
     }, 900);
   }
 
