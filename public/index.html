@@ -18,18 +18,11 @@
 </head>
 <body>
   <div class="app">
-    <!-- Minimal Header: Brand + Single Settings Gear -->
+    <!-- Minimal Header -->
     <header class="header">
       <button id="btn-home" type="button" class="brand" aria-label="ReQR home">
         <img src="/icons/icon.svg?v=reqr3" alt="" class="brand-icon" width="32" height="32" />
         <span class="brand-name">ReQR</span>
-      </button>
-
-      <button id="btn-settings" type="button" class="icon-btn" aria-label="Settings and archive" title="Settings">
-        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="3"></circle>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-        </svg>
       </button>
     </header>
 
@@ -37,7 +30,7 @@
     <input id="file-capture" type="file" accept="image/*" capture="environment" class="sr-only" />
     <input id="file-gallery" type="file" accept="image/*" class="sr-only" />
 
-    <!-- STATE 1: Home / Ready to Scan -->
+    <!-- HOME / READY TO SCAN -->
     <main id="view-home" class="view">
       <div class="hero">
         <h1 class="hero-title">Scan your ticket</h1>
@@ -75,16 +68,10 @@
 
       <p id="home-error" class="msg-line hidden" role="alert"></p>
 
-      <!-- Active Saved Tickets (only shown when user has tickets) -->
-      <section id="saved-section" class="saved-section hidden" aria-label="Saved tickets">
-        <div class="section-label">Saved tickets</div>
-        <div id="saved-list" class="list-card"></div>
-      </section>
-
       <button id="btn-sample" type="button" class="text-link">Try sample ticket</button>
     </main>
 
-    <!-- STATE 2: Active Digital QR Ticket (Zero Clutter) -->
+    <!-- ACTIVE DIGITAL QR TICKET -->
     <main id="view-ticket" class="view hidden">
       <div class="ticket-title-row">
         <input id="ticket-title" type="text" class="ticket-title-input" maxlength="36" value="Metro Ticket" aria-label="Ticket name" />
@@ -136,20 +123,18 @@
       </div>
     </main>
 
-    <!-- STATE 3: Clean Live Camera Scanner -->
+    <!-- LIVE CAMERA SCANNER -->
     <main id="view-scan" class="view hidden">
       <div id="camera-box" class="camera-box">
         <video id="camera-video" class="camera-video" playsinline webkit-playsinline muted autoplay></video>
         <canvas id="camera-detect" class="camera-detect hidden" aria-hidden="true"></canvas>
         <div id="focus-ring" class="focus-ring hidden" aria-hidden="true"></div>
 
-        <!-- Simple 2-option zoom capsule -->
         <div class="zoom-pill" role="group" aria-label="Zoom">
           <button type="button" class="zoom-opt active" data-zoom="1">1×</button>
           <button type="button" class="zoom-opt" data-zoom="2">2×</button>
         </div>
 
-        <!-- Clean reticle -->
         <div class="reticle-zone" aria-hidden="true">
           <div class="reticle">
             <span class="c tl"></span>
@@ -161,7 +146,6 @@
           <p id="scan-hint" class="scan-hint">Point at ticket QR</p>
         </div>
 
-        <!-- 3 simple icon controls -->
         <div class="cam-bar">
           <button id="btn-cam-torch" type="button" class="cam-circle hidden" aria-pressed="false" aria-label="Light">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -183,14 +167,35 @@
         </div>
       </div>
 
-      <p id="scan-tip" class="scan-tip">Hold 15–20 cm back · Tap screen to focus</p>
+      <p class="scan-tip">Hold 15–20 cm back · Tap screen to focus</p>
     </main>
 
-    <!-- STATE 4: Settings & Archive Sheet -->
+    <!-- HISTORY VIEW (Today / Earlier + Active / Archived) -->
+    <main id="view-history" class="view hidden">
+      <div class="sheet-head">
+        <div>
+          <h1 class="sheet-title">History</h1>
+          <p id="history-summary" class="sheet-sub">0 tickets saved</p>
+        </div>
+        <button id="btn-history-sample" type="button" class="done-btn">+ Sample</button>
+      </div>
+
+      <div class="seg-track" role="tablist" aria-label="Filter history">
+        <button id="tab-active" type="button" class="seg-opt active" role="tab" aria-selected="true">
+          Active <span id="count-active" class="seg-count">0</span>
+        </button>
+        <button id="tab-archived" type="button" class="seg-opt" role="tab" aria-selected="false">
+          Archived <span id="count-archived" class="seg-count">0</span>
+        </button>
+      </div>
+
+      <div id="history-content" class="history-content"></div>
+    </main>
+
+    <!-- SETTINGS VIEW -->
     <main id="view-settings" class="view hidden">
       <div class="sheet-head">
         <h1 class="sheet-title">Settings</h1>
-        <button id="btn-settings-done" type="button" class="done-btn">Done</button>
       </div>
 
       <div class="section-label">Preferences</div>
@@ -215,10 +220,7 @@
         </div>
       </div>
 
-      <div class="section-label">Archive <span id="archived-count" class="count-muted">(0)</span></div>
-      <div id="archived-list" class="list-card"></div>
-
-      <div class="section-label">More</div>
+      <div class="section-label">Tools</div>
       <div class="list-card">
         <button id="btn-open-paste" type="button" class="row row-btn">
           <span class="row-title">Create from text</span>
@@ -230,7 +232,6 @@
         </button>
       </div>
 
-      <!-- Collapsible Paste Text Form -->
       <form id="form-paste" class="paste-form hidden" novalidate>
         <textarea id="paste-text" class="field" rows="3" placeholder="Paste ticket text or link..." spellcheck="false"></textarea>
         <input id="paste-name" type="text" class="field" maxlength="36" placeholder="Name (optional)" />
@@ -240,6 +241,34 @@
       <p class="footnote">Everything stays on your phone and works offline.</p>
     </main>
   </div>
+
+  <!-- Minimal 3-Tab Bottom Navbar -->
+  <nav id="bottom-nav" class="bottom-nav" aria-label="Main navigation">
+    <button id="nav-scan" type="button" class="nav-btn active" aria-pressed="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+        <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+        <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+        <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+        <line x1="7" y1="12" x2="17" y2="12"></line>
+      </svg>
+      <span>Scan</span>
+    </button>
+    <button id="nav-history" type="button" class="nav-btn" aria-pressed="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle>
+        <polyline points="12 7 12 12 15 15"></polyline>
+      </svg>
+      <span>History</span>
+    </button>
+    <button id="nav-settings" type="button" class="nav-btn" aria-pressed="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+      <span>Settings</span>
+    </button>
+  </nav>
 
   <!-- Full-Screen Gate Overlay (Pure White for Max Brightness) -->
   <div id="gate-overlay" class="gate-overlay hidden" role="dialog" aria-modal="true" aria-label="Full screen ticket">

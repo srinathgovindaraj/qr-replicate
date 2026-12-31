@@ -28,25 +28,29 @@ const INK = '#111318';
 const MUTED = '#6E7683';
 const SURFACE = '#F6F7F9';
 
+function isToday(ts) {
+  return new Date(ts || Date.now()).toDateString() === new Date().toDateString();
+}
+
 function formatTime(ts) {
   const d = new Date(ts || Date.now());
   const hh = String(d.getHours()).padStart(2, '0');
   const mm = String(d.getMinutes()).padStart(2, '0');
-  const sameDay = d.toDateString() === new Date().toDateString();
-  return sameDay
-    ? `Today ${hh}:${mm}`
+  return isToday(ts)
+    ? `${hh}:${mm}`
     : `${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · ${hh}:${mm}`;
 }
 
 function ReQRApp() {
   const [permission, requestPermission] = useCameraPermissions();
-  const [view, setView] = useState('home'); // home | ticket | scan | settings
+  const [view, setView] = useState('home'); // home | ticket | scan | history | settings
+  const [historyTab, setHistoryTab] = useState('active'); // active | archived
   const [tickets, setTickets] = useState([]);
   const [current, setCurrent] = useState(null);
   const [autoGate, setAutoGate] = useState(false);
   const [gateOpen, setGateOpen] = useState(false);
   const [gateLarge, setGateLarge] = useState(false);
-  const [zoom, setZoom] = useState(0); // 0 = 1x, 0.25 = ~2x
+  const [zoom, setZoom] = useState(0);
   const [torch, setTorch] = useState(false);
   const [showPaste, setShowPaste] = useState(false);
   const [pasteText, setPasteText] = useState('');
@@ -89,7 +93,7 @@ function ReQRApp() {
 
   const persistTickets = (next) => {
     setTickets(next);
-    AsyncStorage.setItem(TICKETS_KEY, JSON.stringify(next.slice(0, 25))).catch(() => {});
+    AsyncStorage.setItem(TICKETS_KEY, JSON.stringify(next.slice(0, 30))).catch(() => {});
   };
 
   const persistSettings = (nextAutoGate) => {
@@ -109,9 +113,7 @@ function ReQRApp() {
 
   const openGateMode = async () => {
     setGateOpen(true);
-    try {
-      await activateKeepAwakeAsync('reqr-gate');
-    } catch {}
+    try { await activateKeepAwakeAsync('reqr-gate'); } catch {}
     try {
       const { status } = await Brightness.requestPermissionsAsync();
       if (status === 'granted') {
@@ -123,9 +125,7 @@ function ReQRApp() {
 
   const closeGateMode = async () => {
     setGateOpen(false);
-    try {
-      deactivateKeepAwake('reqr-gate');
-    } catch {}
+    try { deactivateKeepAwake('reqr-gate'); } catch {}
     try {
       if (prevBrightnessRef.current !== null) {
         await Brightness.setBrightnessAsync(prevBrightnessRef.current);
@@ -148,25 +148,24 @@ function ReQRApp() {
     setView('scan');
   };
 
-  const saveTicket = (value, label = 'Metro Ticket', isSample = false) => {
+  const saveTicket = (value, label = 'Metro Ticket', method = 'Camera', isSample = false) => {
     const trimmed = String(value || '');
     if (!trimmed) return;
     const item = {
       id: `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       label,
       value: trimmed,
+      method,
       isSample,
       archived: false,
       createdAt: Date.now(),
     };
-    const next = [item, ...tickets.filter((t) => t.value !== trimmed)].slice(0, 25);
+    const next = [item, ...tickets.filter((t) => t.value !== trimmed)].slice(0, 30);
     persistTickets(next);
     setCurrent(item);
     setView('ticket');
     showToast(isSample ? 'Sample ticket ready' : 'QR ready');
-    if (autoGate && !isSample) {
-      setTimeout(openGateMode, 120);
-    }
+    if (autoGate && !isSample) setTimeout(openGateMode, 120);
   };
 
   const handleBarcodeScanned = ({ data }) => {
@@ -174,7 +173,7 @@ function ReQRApp() {
     scanLockRef.current = true;
     setTorch(false);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    saveTicket(data, 'Metro Ticket', false);
+    saveTicket(data, 'Metro Ticket', 'Camera', false);
   };
 
   const toggleArchive = (id) => {
@@ -201,8 +200,7 @@ function ReQRApp() {
     const removed = tickets[idx];
     const next = tickets.filter((t) => t.id !== id);
     persistTickets(next);
-    const wasCurrent = current?.id === id;
-    if (wasCurrent) {
+    if (current?.id === id) {
       setCurrent(null);
       if (view === 'ticket') setView('home');
     }
@@ -217,8 +215,7 @@ function ReQRApp() {
     if (!current) return;
     const nextCurrent = { ...current, label: text };
     setCurrent(nextCurrent);
-    const next = tickets.map((t) => (t.id === current.id ? { ...t, label: text } : t));
-    persistTickets(next);
+    persistTickets(tickets.map((t) => (t.id === current.id ? { ...t, label: text } : t)));
   };
 
   const handleClearAll = () => {
@@ -236,12 +233,48 @@ function ReQRApp() {
 
   const activeTickets = tickets.filter((t) => !t.archived);
   const archivedTickets = tickets.filter((t) => t.archived);
+  const displayedHistory = historyTab === 'archived' ? archivedTickets : activeTickets;
+  const todayItems = displayedHistory.filter((t) => isToday(t.createdAt));
+  const earlierItems = displayedHistory.filter((t) => !isToday(t.createdAt));
+  const isScanTab = view === 'home' || view === 'ticket' || view === 'scan';
+
+  const renderGroup = (label, items) => (
+    <View key={label}>
+      <Text style={styles.sectionLabel}>{label.toUpperCase()}</Text>
+      <View style={styles.card}>
+        {items.map((item, idx) => (
+          <View key={item.id} style={[styles.row, idx === items.length - 1 && styles.rowLast]}>
+            <Pressable
+              style={styles.rowCopy}
+              onPress={() => {
+                setCurrent(item);
+                setView('ticket');
+              }}
+            >
+              <Text style={styles.rowTitle} numberOfLines={1}>{item.label || 'Metro Ticket'}</Text>
+              <Text style={styles.rowSub}>
+                {item.isSample ? 'Sample' : (item.method || 'Scan')} · {formatTime(item.createdAt)}
+              </Text>
+            </Pressable>
+            <View style={styles.rowActions}>
+              <Pressable style={styles.miniBtn} onPress={() => toggleArchive(item.id)}>
+                <Text style={styles.miniBtnText}>{item.archived ? 'Restore' : 'Archive'}</Text>
+              </Pressable>
+              <Pressable style={styles.miniBtn} onPress={() => deleteTicket(item.id)}>
+                <Text style={styles.miniBtnText}>Delete</Text>
+              </Pressable>
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
 
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar style="dark" />
 
-      {/* Header */}
+      {/* Minimal Header */}
       <View style={styles.header}>
         <Pressable
           style={styles.brand}
@@ -250,15 +283,6 @@ function ReQRApp() {
           <Image source={require('./assets/icon.png')} style={styles.brandIcon} />
           <Text style={styles.brandName}>ReQR</Text>
         </Pressable>
-
-        {view !== 'scan' && (
-          <Pressable
-            style={styles.headerBtn}
-            onPress={() => setView(view === 'settings' ? (current && !current.archived ? 'ticket' : 'home') : 'settings')}
-          >
-            <Text style={styles.headerBtnText}>{view === 'settings' ? 'Done' : 'Settings'}</Text>
-          </Pressable>
-        )}
       </View>
 
       {/* HOME */}
@@ -273,40 +297,16 @@ function ReQRApp() {
             <Text style={styles.btnPrimaryText}>Scan QR</Text>
           </Pressable>
 
-          {activeTickets.length > 0 && (
-            <View style={styles.section}>
-              <Text style={styles.sectionLabel}>SAVED TICKETS</Text>
-              <View style={styles.card}>
-                {activeTickets.slice(0, 6).map((item, idx) => (
-                  <Pressable
-                    key={item.id}
-                    style={[styles.row, idx === Math.min(activeTickets.length, 6) - 1 && styles.rowLast]}
-                    onPress={() => {
-                      setCurrent(item);
-                      setView('ticket');
-                    }}
-                  >
-                    <View style={styles.rowCopy}>
-                      <Text style={styles.rowTitle} numberOfLines={1}>{item.label || 'Metro Ticket'}</Text>
-                      <Text style={styles.rowSub}>{formatTime(item.createdAt)}</Text>
-                    </View>
-                    <Text style={styles.chevron}>›</Text>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-          )}
-
           <Pressable
             style={styles.sampleLink}
-            onPress={() => saveTicket('METRO-SAMPLE|NDLS-TO-HUDA|SJT|ADULT-1|20261231|REF-482910', 'Sample Ticket', true)}
+            onPress={() => saveTicket('METRO-SAMPLE|NDLS-TO-HUDA|SJT|ADULT-1|20261231|REF-482910', 'Sample Ticket', 'Sample', true)}
           >
             <Text style={styles.sampleLinkText}>Try sample ticket</Text>
           </Pressable>
         </ScrollView>
       )}
 
-      {/* DIGITAL QR TICKET */}
+      {/* ACTIVE TICKET */}
       {view === 'ticket' && current && (
         <ScrollView contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled">
           <TextInput
@@ -322,7 +322,7 @@ function ReQRApp() {
             <View style={styles.qrInner}>
               <QRCode
                 value={current.value}
-                size={236}
+                size={232}
                 color="#000000"
                 backgroundColor="#FFFFFF"
                 quietZone={16}
@@ -364,7 +364,6 @@ function ReQRApp() {
               onBarcodeScanned={handleBarcodeScanned}
             />
 
-            {/* Zoom Toggle */}
             <View style={styles.zoomPill}>
               {[
                 { label: '1×', val: 0 },
@@ -382,7 +381,6 @@ function ReQRApp() {
               ))}
             </View>
 
-            {/* Clean Reticle */}
             <View style={styles.reticleZone} pointerEvents="none">
               <View style={styles.reticle}>
                 <View style={[styles.corner, styles.tl]} />
@@ -394,7 +392,6 @@ function ReQRApp() {
               <Text style={styles.scanHint}>Point at ticket QR</Text>
             </View>
 
-            {/* Simple Bottom Controls */}
             <View style={styles.camBar}>
               <Pressable
                 style={[styles.camCircle, torch && styles.camCircleActive]}
@@ -417,7 +414,64 @@ function ReQRApp() {
         </View>
       )}
 
-      {/* SETTINGS & ARCHIVE */}
+      {/* HISTORY */}
+      {view === 'history' && (
+        <ScrollView contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled">
+          <View style={styles.sheetHead}>
+            <View>
+              <Text style={styles.sheetTitle}>History</Text>
+              <Text style={styles.sheetSub}>
+                {tickets.length === 1 ? '1 ticket saved' : `${tickets.length} tickets saved`}
+              </Text>
+            </View>
+            <Pressable
+              style={styles.headerBtn}
+              onPress={() => saveTicket('METRO-SAMPLE|NDLS-TO-HUDA|SJT|ADULT-1|20261231|REF-482910', 'Sample Ticket', 'Sample', true)}
+            >
+              <Text style={styles.headerBtnText}>+ Sample</Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.segTrack}>
+            <Pressable
+              style={[styles.segOpt, historyTab === 'active' && styles.segOptActive]}
+              onPress={() => setHistoryTab('active')}
+            >
+              <Text style={[styles.segText, historyTab === 'active' && styles.segTextActive]}>
+                Active ({activeTickets.length})
+              </Text>
+            </Pressable>
+            <Pressable
+              style={[styles.segOpt, historyTab === 'archived' && styles.segOptActive]}
+              onPress={() => setHistoryTab('archived')}
+            >
+              <Text style={[styles.segText, historyTab === 'archived' && styles.segTextActive]}>
+                Archived ({archivedTickets.length})
+              </Text>
+            </Pressable>
+          </View>
+
+          {displayedHistory.length === 0 ? (
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyTitle}>
+                {historyTab === 'archived' ? 'No archived tickets' : 'No scan history yet'}
+              </Text>
+              <Text style={styles.emptySub}>
+                {historyTab === 'archived'
+                  ? 'Archived tickets will show up here.'
+                  : 'Scanned metro tickets appear here automatically.'}
+              </Text>
+            </View>
+          ) : (
+            <>
+              {todayItems.length > 0 && renderGroup('Today', todayItems)}
+              {earlierItems.length > 0 && renderGroup('Earlier', earlierItems)}
+            </>
+          )}
+        </ScrollView>
+      )}
+
+      {/* SETTINGS */}
       {view === 'settings' && (
         <ScrollView contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled">
           <Text style={styles.sheetTitle}>Settings</Text>
@@ -438,31 +492,7 @@ function ReQRApp() {
             </View>
           </View>
 
-          <Text style={styles.sectionLabel}>ARCHIVE ({archivedTickets.length})</Text>
-          <View style={styles.card}>
-            {archivedTickets.length === 0 ? (
-              <Text style={styles.emptyNote}>No archived tickets</Text>
-            ) : (
-              archivedTickets.map((item, idx) => (
-                <View key={item.id} style={[styles.row, idx === archivedTickets.length - 1 && styles.rowLast]}>
-                  <View style={styles.rowCopy}>
-                    <Text style={styles.rowTitle} numberOfLines={1}>{item.label || 'Metro Ticket'}</Text>
-                    <Text style={styles.rowSub}>{formatTime(item.createdAt)}</Text>
-                  </View>
-                  <View style={styles.rowActions}>
-                    <Pressable style={styles.miniBtn} onPress={() => toggleArchive(item.id)}>
-                      <Text style={styles.miniBtnText}>Restore</Text>
-                    </Pressable>
-                    <Pressable style={styles.miniBtn} onPress={() => deleteTicket(item.id)}>
-                      <Text style={styles.miniBtnText}>Delete</Text>
-                    </Pressable>
-                  </View>
-                </View>
-              ))
-            )}
-          </View>
-
-          <Text style={styles.sectionLabel}>MORE</Text>
+          <Text style={styles.sectionLabel}>TOOLS</Text>
           <View style={styles.card}>
             <Pressable style={styles.row} onPress={() => setShowPaste((v) => !v)}>
               <Text style={styles.rowTitle}>Create from text</Text>
@@ -498,7 +528,7 @@ function ReQRApp() {
                 style={styles.btnPrimary}
                 onPress={() => {
                   if (!pasteText.trim()) return;
-                  saveTicket(pasteText, pasteName.trim() || 'Metro Ticket', false);
+                  saveTicket(pasteText, pasteName.trim() || 'Metro Ticket', 'Text', false);
                   setPasteText('');
                   setPasteName('');
                   setShowPaste(false);
@@ -513,7 +543,33 @@ function ReQRApp() {
         </ScrollView>
       )}
 
-      {/* FULL-SCREEN GATE MODE (AUTO 100% BRIGHTNESS) */}
+      {/* Minimal 3-Tab Floating Bottom Navbar */}
+      {view !== 'scan' && (
+        <View style={styles.bottomNavWrap} pointerEvents="box-none">
+          <View style={styles.bottomNav}>
+            <Pressable
+              style={[styles.navBtn, isScanTab && styles.navBtnActive]}
+              onPress={() => setView(current && !current.archived ? 'ticket' : 'home')}
+            >
+              <Text style={[styles.navLabel, isScanTab && styles.navLabelActive]}>Scan</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.navBtn, view === 'history' && styles.navBtnActive]}
+              onPress={() => setView('history')}
+            >
+              <Text style={[styles.navLabel, view === 'history' && styles.navLabelActive]}>History</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.navBtn, view === 'settings' && styles.navBtnActive]}
+              onPress={() => setView('settings')}
+            >
+              <Text style={[styles.navLabel, view === 'settings' && styles.navLabelActive]}>Settings</Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
+
+      {/* Full-Screen Gate Mode (Auto 100% Brightness) */}
       <Modal visible={gateOpen} animationType="fade" onRequestClose={closeGateMode}>
         <SafeAreaView style={styles.gateSafe}>
           <View style={styles.gateTop}>
@@ -594,8 +650,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   headerBtnText: { fontSize: 14, fontWeight: '600', color: INK },
-  scrollBody: { paddingHorizontal: 20, paddingBottom: 36, flexGrow: 1 },
-  hero: { marginTop: 32, marginBottom: 30, alignItems: 'center' },
+  scrollBody: { paddingHorizontal: 20, paddingBottom: 108, flexGrow: 1 },
+  hero: { marginTop: 44, marginBottom: 30, alignItems: 'center' },
   heroTitle: { fontSize: 32, fontWeight: '700', color: INK, letterSpacing: -0.8 },
   heroSub: { fontSize: 15, color: MUTED, marginTop: 8, textAlign: 'center' },
   btnPrimary: {
@@ -617,13 +673,41 @@ const styles = StyleSheet.create({
   },
   btnSoftText: { color: INK, fontSize: 15, fontWeight: '600' },
   pressed: { opacity: 0.88, transform: [{ scale: 0.99 }] },
-  section: { marginTop: 30 },
+  sampleLink: { marginTop: 22, alignSelf: 'center', paddingVertical: 12 },
+  sampleLinkText: { color: MUTED, fontSize: 14, fontWeight: '500' },
+
+  sheetHead: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  sheetTitle: { fontSize: 26, fontWeight: '700', color: INK, letterSpacing: -0.5 },
+  sheetSub: { fontSize: 13, color: MUTED, marginTop: 2 },
+  segTrack: {
+    flexDirection: 'row',
+    backgroundColor: SURFACE,
+    borderRadius: 999,
+    padding: 4,
+    marginBottom: 12,
+  },
+  segOpt: { flex: 1, paddingVertical: 9, borderRadius: 999, alignItems: 'center' },
+  segOptActive: {
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  segText: { fontSize: 14, fontWeight: '600', color: MUTED },
+  segTextActive: { color: INK },
   sectionLabel: {
     fontSize: 12,
     fontWeight: '600',
     color: MUTED,
     letterSpacing: 0.6,
-    marginTop: 22,
+    marginTop: 18,
     marginBottom: 8,
     marginLeft: 4,
   },
@@ -645,34 +729,34 @@ const styles = StyleSheet.create({
   miniBtn: {
     backgroundColor: '#FFFFFF',
     borderRadius: 999,
-    paddingHorizontal: 11,
+    paddingHorizontal: 10,
     paddingVertical: 6,
   },
   miniBtnText: { fontSize: 12, fontWeight: '600', color: INK },
-  emptyNote: { textAlign: 'center', color: MUTED, fontSize: 14, paddingVertical: 18 },
-  sampleLink: { marginTop: 'auto', alignSelf: 'center', paddingVertical: 20 },
-  sampleLinkText: { color: MUTED, fontSize: 14, fontWeight: '500' },
+  emptyBox: { alignItems: 'center', paddingVertical: 52, paddingHorizontal: 16 },
+  emptyTitle: { fontSize: 16, fontWeight: '600', color: INK },
+  emptySub: { fontSize: 13, color: MUTED, marginTop: 4, textAlign: 'center' },
 
   ticketTitleInput: {
     fontSize: 22,
     fontWeight: '700',
     color: INK,
     textAlign: 'center',
-    marginTop: 6,
-    marginBottom: 14,
+    marginTop: 4,
+    marginBottom: 12,
   },
   qrCard: {
     backgroundColor: SURFACE,
     borderRadius: 26,
-    paddingVertical: 22,
+    paddingVertical: 20,
     paddingHorizontal: 18,
     alignItems: 'center',
-    gap: 12,
-    marginBottom: 18,
+    gap: 10,
+    marginBottom: 16,
   },
   qrInner: { backgroundColor: '#FFFFFF', borderRadius: 16, overflow: 'hidden' },
   qrHint: { fontSize: 13, color: MUTED, fontWeight: '500' },
-  quietRow: { flexDirection: 'row', justifyContent: 'center', gap: 28, marginTop: 18 },
+  quietRow: { flexDirection: 'row', justifyContent: 'center', gap: 28, marginTop: 12 },
   quietBtn: { paddingVertical: 10, paddingHorizontal: 12 },
   quietBtnText: { fontSize: 14, color: MUTED, fontWeight: '500' },
 
@@ -727,7 +811,6 @@ const styles = StyleSheet.create({
   camCircleText: { color: '#FFFFFF', fontSize: 13, fontWeight: '600' },
   scanTip: { textAlign: 'center', color: MUTED, fontSize: 13, marginTop: 14 },
 
-  sheetTitle: { fontSize: 26, fontWeight: '700', color: INK, letterSpacing: -0.5, marginBottom: 4 },
   miniTag: {
     backgroundColor: '#FFFFFF',
     color: INK,
@@ -751,6 +834,41 @@ const styles = StyleSheet.create({
   textArea: { minHeight: 88, textAlignVertical: 'top' },
   footnote: { textAlign: 'center', color: MUTED, fontSize: 12, marginTop: 24 },
 
+  /* Minimal 3-Tab Floating Bottom Navbar */
+  bottomNavWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: Platform.OS === 'ios' ? 24 : 16,
+    alignItems: 'center',
+  },
+  bottomNav: {
+    flexDirection: 'row',
+    width: '86%',
+    maxWidth: 340,
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    borderRadius: 999,
+    padding: 5,
+    gap: 4,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(17,19,24,0.1)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.1,
+    shadowRadius: 20,
+    elevation: 6,
+  },
+  navBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navBtnActive: { backgroundColor: 'rgba(17,19,24,0.065)' },
+  navLabel: { fontSize: 13, fontWeight: '500', color: MUTED },
+  navLabelActive: { color: PRIMARY, fontWeight: '700' },
+
   gateSafe: { flex: 1, backgroundColor: '#FFFFFF', justifyContent: 'space-between', padding: 20 },
   gateTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   gateTitle: { fontSize: 18, fontWeight: '700', color: '#000000' },
@@ -760,7 +878,7 @@ const styles = StyleSheet.create({
 
   toast: {
     position: 'absolute',
-    bottom: 28,
+    bottom: 92,
     alignSelf: 'center',
     flexDirection: 'row',
     alignItems: 'center',

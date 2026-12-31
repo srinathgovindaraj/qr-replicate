@@ -1,15 +1,16 @@
 /**
- * ReQR — Ultra-Simple Metro Ticket QR Replicator
- * One calm flow: Scan -> Crisp Digital QR -> Full Screen Gate Mode.
+ * ReQR — Simple Metro Ticket QR Replicator
+ * Clean 3-tab navbar: Scan | History | Settings
  */
 (function () {
   const TICKETS_KEY = 'qr_replicate_recent_v1';
   const SETTINGS_KEY = 'reqr_settings_v1';
-  const MAX_TICKETS = 25;
+  const MAX_TICKETS = 30;
 
   const state = {
     tickets: [],
     current: null,
+    historyTab: 'active', // active | archived
     settings: { soundEnabled: true, autoGate: false },
     stream: null,
     videoTrack: null,
@@ -31,19 +32,17 @@
 
   const el = {
     btnHome: document.getElementById('btn-home'),
-    btnSettings: document.getElementById('btn-settings'),
     fileCapture: document.getElementById('file-capture'),
     fileGallery: document.getElementById('file-gallery'),
 
     viewHome: document.getElementById('view-home'),
     viewTicket: document.getElementById('view-ticket'),
     viewScan: document.getElementById('view-scan'),
+    viewHistory: document.getElementById('view-history'),
     viewSettings: document.getElementById('view-settings'),
 
     btnScanMain: document.getElementById('btn-scan-main'),
     homeError: document.getElementById('home-error'),
-    savedSection: document.getElementById('saved-section'),
-    savedList: document.getElementById('saved-list'),
     btnSample: document.getElementById('btn-sample'),
 
     ticketTitle: document.getElementById('ticket-title'),
@@ -64,11 +63,16 @@
     btnTorch: document.getElementById('btn-cam-torch'),
     btnCamClose: document.getElementById('btn-cam-close'),
 
-    btnSettingsDone: document.getElementById('btn-settings-done'),
+    historySummary: document.getElementById('history-summary'),
+    btnHistorySample: document.getElementById('btn-history-sample'),
+    tabActive: document.getElementById('tab-active'),
+    tabArchived: document.getElementById('tab-archived'),
+    countActive: document.getElementById('count-active'),
+    countArchived: document.getElementById('count-archived'),
+    historyContent: document.getElementById('history-content'),
+
     toggleSound: document.getElementById('toggle-sound'),
     toggleAutoFull: document.getElementById('toggle-auto-full'),
-    archivedCount: document.getElementById('archived-count'),
-    archivedList: document.getElementById('archived-list'),
     btnOpenPaste: document.getElementById('btn-open-paste'),
     formPaste: document.getElementById('form-paste'),
     pasteText: document.getElementById('paste-text'),
@@ -76,6 +80,11 @@
     btnClearAll: document.getElementById('btn-clear-all'),
     clearAllLabel: document.getElementById('clear-all-label'),
     clearAllTag: document.getElementById('clear-all-tag'),
+
+    bottomNav: document.getElementById('bottom-nav'),
+    navScan: document.getElementById('nav-scan'),
+    navHistory: document.getElementById('nav-history'),
+    navSettings: document.getElementById('nav-settings'),
 
     gateOverlay: document.getElementById('gate-overlay'),
     gateTitle: document.getElementById('gate-title'),
@@ -127,16 +136,39 @@
     } catch { /* ignore */ }
   }
 
-  // --- Helpers ---
+  // --- View & Navbar ---
+  function setNavActive(tab) {
+    const map = [
+      [el.navScan, 'scan'],
+      [el.navHistory, 'history'],
+      [el.navSettings, 'settings'],
+    ];
+    for (const [btn, key] of map) {
+      const active = key === tab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
+  }
+
   function showView(name) {
     if (name !== 'scan') stopCamera();
     el.viewHome.classList.toggle('hidden', name !== 'home');
     el.viewTicket.classList.toggle('hidden', name !== 'ticket');
     el.viewScan.classList.toggle('hidden', name !== 'scan');
+    el.viewHistory.classList.toggle('hidden', name !== 'history');
     el.viewSettings.classList.toggle('hidden', name !== 'settings');
+    el.bottomNav.classList.toggle('hidden', name === 'scan');
     el.homeError.classList.add('hidden');
-    if (name === 'settings') renderSettings();
-    if (name === 'home') renderHomeList();
+
+    if (name === 'history') {
+      setNavActive('history');
+      renderHistory();
+    } else if (name === 'settings') {
+      setNavActive('settings');
+      renderSettings();
+    } else {
+      setNavActive('scan');
+    }
     window.scrollTo(0, 0);
   }
 
@@ -183,12 +215,16 @@
     } catch { /* ignore */ }
   }
 
+  function isToday(ts) {
+    return new Date(ts || Date.now()).toDateString() === new Date().toDateString();
+  }
+
   function formatTime(ts) {
     const d = new Date(ts || Date.now());
     const hh = String(d.getHours()).padStart(2, '0');
     const mm = String(d.getMinutes()).padStart(2, '0');
-    return d.toDateString() === new Date().toDateString()
-      ? `Today ${hh}:${mm}`
+    return isToday(ts)
+      ? `${hh}:${mm}`
       : `${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · ${hh}:${mm}`;
   }
 
@@ -199,7 +235,7 @@
     return ticket.text;
   }
 
-  // --- Ticket Actions ---
+  // --- Ticket Rendering ---
   async function renderTicket() {
     const t = state.current;
     if (!t) {
@@ -226,8 +262,7 @@
       }
     } catch {
       try {
-        const svg = await window.QRCodeLib.toString(qrInput(t), { ...opts, errorCorrectionLevel: 'L' });
-        el.qrSvg.innerHTML = svg;
+        el.qrSvg.innerHTML = await window.QRCodeLib.toString(qrInput(t), { ...opts, errorCorrectionLevel: 'L' });
       } catch {
         el.qrSvg.innerHTML = '';
         toast('Ticket data is too large for QR');
@@ -239,9 +274,7 @@
     state.current = ticket;
     renderTicket();
     showView('ticket');
-    if (opts.openGate && !opts.isSample) {
-      openGate();
-    }
+    if (opts.openGate && !opts.isSample) openGate();
   }
 
   function saveScanned(result, meta = {}) {
@@ -253,7 +286,7 @@
       binaryBytes: result.binaryBytes || null,
       isBinary: Boolean(result.isBinary),
       byteLength: result.byteLength || new TextEncoder().encode(result.text || '').length,
-      method: result.method || 'Scan',
+      method: result.method || 'Camera',
       isSample: Boolean(meta.isSample),
       archived: false,
       createdAt: Date.now(),
@@ -286,15 +319,13 @@
         renderTicket();
       }
     }
-    renderHomeList();
-    renderSettings();
+    renderHistory();
 
     toast(item.archived ? 'Archived' : 'Restored', () => {
       item.archived = prev;
       saveTickets();
       if (state.current && state.current.id === id) state.current.archived = prev;
-      renderHomeList();
-      renderSettings();
+      renderHistory();
     });
   }
 
@@ -310,94 +341,128 @@
       state.current = null;
       if (!el.viewTicket.classList.contains('hidden')) showView('home');
     }
-    renderHomeList();
-    renderSettings();
+    renderHistory();
 
     toast('Deleted', () => {
       state.tickets.splice(Math.min(idx, state.tickets.length), 0, removed);
       saveTickets();
-      renderHomeList();
-      renderSettings();
+      renderHistory();
     });
   }
 
-  function renderHomeList() {
-    const active = state.tickets.filter((t) => !t.archived);
-    el.savedSection.classList.toggle('hidden', active.length === 0);
-    el.savedList.innerHTML = '';
+  // --- History Rendering (Today / Earlier groups) ---
+  function createHistoryGroup(label, items) {
+    const section = document.createElement('div');
+    const heading = document.createElement('div');
+    heading.className = 'section-label';
+    heading.textContent = label;
+    section.appendChild(heading);
 
-    for (const item of active.slice(0, 5)) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'row row-btn';
-      btn.innerHTML = `
-        <span class="row-copy">
-          <span class="row-title"></span>
-          <span class="row-sub"></span>
-        </span>
-        <span class="row-arrow" aria-hidden="true">›</span>
-      `;
-      btn.querySelector('.row-title').textContent = item.label || 'Metro Ticket';
-      btn.querySelector('.row-sub').textContent = formatTime(item.createdAt);
-      btn.addEventListener('click', () => openTicket({ ...item }));
-      el.savedList.appendChild(btn);
-    }
-  }
+    const card = document.createElement('div');
+    card.className = 'list-card';
 
-  function renderSettings() {
-    el.toggleSound.setAttribute('aria-checked', String(state.settings.soundEnabled));
-    el.toggleAutoFull.setAttribute('aria-checked', String(state.settings.autoGate));
-
-    const archived = state.tickets.filter((t) => t.archived);
-    el.archivedCount.textContent = `(${archived.length})`;
-    el.archivedList.innerHTML = '';
-
-    if (!archived.length) {
-      const empty = document.createElement('div');
-      empty.className = 'empty-note';
-      empty.textContent = 'No archived tickets';
-      el.archivedList.appendChild(empty);
-      return;
-    }
-
-    for (const item of archived) {
+    for (const item of items) {
       const row = document.createElement('div');
       row.className = 'row';
 
-      const copy = document.createElement('div');
+      const main = document.createElement('button');
+      main.type = 'button';
+      main.className = 'hist-main';
+
+      const badge = document.createElement('span');
+      badge.className = `hist-badge ${!item.archived ? 'is-live' : ''}`;
+      badge.innerHTML = item.archived
+        ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>`
+        : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h7v7h-7z"></path></svg>`;
+
+      const copy = document.createElement('span');
       copy.className = 'row-copy';
       const title = document.createElement('span');
       title.className = 'row-title';
       title.textContent = item.label || 'Metro Ticket';
       const sub = document.createElement('span');
       sub.className = 'row-sub';
-      sub.textContent = formatTime(item.createdAt);
+      sub.textContent = `${item.isSample ? 'Sample' : (item.method || 'Scan')} · ${formatTime(item.createdAt)}`;
       copy.appendChild(title);
       copy.appendChild(sub);
 
+      main.appendChild(badge);
+      main.appendChild(copy);
+      main.addEventListener('click', () => openTicket({ ...item }));
+
       const acts = document.createElement('div');
       acts.className = 'row-actions';
-      const restore = document.createElement('button');
-      restore.type = 'button';
-      restore.className = 'mini-btn';
-      restore.textContent = 'Restore';
-      restore.addEventListener('click', () => archiveOrRestore(item.id));
+
+      const arch = document.createElement('button');
+      arch.type = 'button';
+      arch.className = 'row-icon-btn';
+      arch.title = item.archived ? 'Restore' : 'Archive';
+      arch.setAttribute('aria-label', arch.title);
+      arch.innerHTML = item.archived
+        ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>`
+        : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>`;
+      arch.addEventListener('click', () => archiveOrRestore(item.id));
 
       const del = document.createElement('button');
       del.type = 'button';
-      del.className = 'mini-btn';
-      del.textContent = 'Delete';
+      del.className = 'row-icon-btn';
+      del.title = 'Delete';
+      del.setAttribute('aria-label', 'Delete');
+      del.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>`;
       del.addEventListener('click', () => removeTicket(item.id));
 
-      acts.appendChild(restore);
+      acts.appendChild(arch);
       acts.appendChild(del);
-      row.appendChild(copy);
+      row.appendChild(main);
       row.appendChild(acts);
-      el.archivedList.appendChild(row);
+      card.appendChild(row);
     }
+
+    section.appendChild(card);
+    return section;
   }
 
-  // --- Full Screen Gate Mode ---
+  function renderHistory() {
+    const active = state.tickets.filter((t) => !t.archived);
+    const archived = state.tickets.filter((t) => t.archived);
+    const total = state.tickets.length;
+
+    el.historySummary.textContent = total === 1 ? '1 ticket saved' : `${total} tickets saved`;
+    el.countActive.textContent = String(active.length);
+    el.countArchived.textContent = String(archived.length);
+
+    el.tabActive.classList.toggle('active', state.historyTab === 'active');
+    el.tabActive.setAttribute('aria-selected', String(state.historyTab === 'active'));
+    el.tabArchived.classList.toggle('active', state.historyTab === 'archived');
+    el.tabArchived.setAttribute('aria-selected', String(state.historyTab === 'archived'));
+
+    const list = state.historyTab === 'archived' ? archived : active;
+    el.historyContent.innerHTML = '';
+
+    if (!list.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.innerHTML = `
+        <p class="empty-title">${state.historyTab === 'archived' ? 'No archived tickets' : 'No scan history yet'}</p>
+        <p class="empty-sub">${state.historyTab === 'archived' ? 'Archived tickets will show up here.' : 'Scanned metro tickets appear here automatically.'}</p>
+      `;
+      el.historyContent.appendChild(empty);
+      return;
+    }
+
+    const todayItems = list.filter((t) => isToday(t.createdAt));
+    const earlierItems = list.filter((t) => !isToday(t.createdAt));
+
+    if (todayItems.length) el.historyContent.appendChild(createHistoryGroup('Today', todayItems));
+    if (earlierItems.length) el.historyContent.appendChild(createHistoryGroup('Earlier', earlierItems));
+  }
+
+  function renderSettings() {
+    el.toggleSound.setAttribute('aria-checked', String(state.settings.soundEnabled));
+    el.toggleAutoFull.setAttribute('aria-checked', String(state.settings.autoGate));
+  }
+
+  // --- Gate Overlay ---
   function applyGateSize() {
     const svg = el.gateQr.querySelector('svg');
     if (svg) svg.style.width = state.gateLarge ? 'min(92vw, 370px)' : 'min(82vw, 280px)';
@@ -461,7 +526,7 @@
     }
   }
 
-  // --- Camera (Auto multi-pass silent enhancement) ---
+  // --- Camera ---
   function setZoom(z) {
     state.zoom = z;
     document.querySelectorAll('.zoom-opt').forEach((b) => {
@@ -634,9 +699,9 @@
         color: { dark: '#1f2937', light: '#e5e7eb' },
       });
       const res = await window.QRScannerEngine.decodeImageSource(c, c.width, c.height);
-      saveScanned(res || { text: sample, byteLength: sample.length }, { isSample: true });
+      saveScanned(res || { text: sample, byteLength: sample.length, method: 'Sample' }, { isSample: true });
     } catch {
-      saveScanned({ text: sample, byteLength: sample.length }, { isSample: true });
+      saveScanned({ text: sample, byteLength: sample.length, method: 'Sample' }, { isSample: true });
     }
   }
 
@@ -649,19 +714,29 @@
 
   // --- Wire Events ---
   function wire() {
-    el.btnHome.addEventListener('click', () => {
+    const goScanHome = () => {
       if (state.current && !state.current.archived) showView('ticket');
       else showView('home');
-    });
-    el.btnSettings.addEventListener('click', () => showView('settings'));
-    el.btnSettingsDone.addEventListener('click', () => {
-      if (state.current && !state.current.archived) showView('ticket');
-      else showView('home');
-    });
+    };
+
+    el.btnHome.addEventListener('click', goScanHome);
+    el.navScan.addEventListener('click', goScanHome);
+    el.navHistory.addEventListener('click', () => showView('history'));
+    el.navSettings.addEventListener('click', () => showView('settings'));
 
     el.btnScanMain.addEventListener('click', startCamera);
     el.btnScanNext.addEventListener('click', startCamera);
     el.btnSample.addEventListener('click', runSample);
+    el.btnHistorySample.addEventListener('click', runSample);
+
+    el.tabActive.addEventListener('click', () => {
+      state.historyTab = 'active';
+      renderHistory();
+    });
+    el.tabArchived.addEventListener('click', () => {
+      state.historyTab = 'archived';
+      renderHistory();
+    });
 
     el.fileCapture.addEventListener('change', (e) => {
       const f = e.target.files && e.target.files[0];
@@ -674,7 +749,6 @@
       e.target.value = '';
     });
 
-    // Ticket screen
     el.ticketTitle.addEventListener('input', () => {
       if (!state.current) return;
       state.current.label = el.ticketTitle.value.trim() || 'Metro Ticket';
@@ -694,12 +768,7 @@
       if (state.current) removeTicket(state.current.id);
     });
 
-    // Camera overlay
-    el.btnCamClose.addEventListener('click', () => {
-      stopCamera();
-      if (state.current && !state.current.archived) showView('ticket');
-      else showView('home');
-    });
+    el.btnCamClose.addEventListener('click', goScanHome);
     el.btnTorch.addEventListener('click', async (e) => {
       e.stopPropagation();
       if (!state.videoTrack) return;
@@ -743,7 +812,6 @@
       }, 800);
     });
 
-    // Settings
     el.toggleSound.addEventListener('click', () => {
       state.settings.soundEnabled = !state.settings.soundEnabled;
       saveSettings();
@@ -786,17 +854,14 @@
       state.tickets = [];
       state.current = null;
       saveTickets();
-      renderHomeList();
-      renderSettings();
+      renderHistory();
       toast('All tickets deleted', () => {
         state.tickets = backup;
         saveTickets();
-        renderHomeList();
-        renderSettings();
+        renderHistory();
       });
     });
 
-    // Gate Overlay
     el.btnGateDone.addEventListener('click', closeGate);
     el.btnGateSize.addEventListener('click', () => {
       state.gateLarge = !state.gateLarge;
@@ -811,7 +876,6 @@
       }
     });
 
-    // Toast undo
     el.toastUndo.addEventListener('click', () => {
       if (!state.undoFn) return;
       const fn = state.undoFn;
