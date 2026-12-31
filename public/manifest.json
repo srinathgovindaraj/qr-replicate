@@ -1,6 +1,6 @@
 {
-  "name": "QR Replicate",
-  "short_name": "QR Replicate",
+  "name": "ReQR",
+  "short_name": "ReQR",
   "description": "Scan folded or creased paper metro tickets and instantly create a crisp, gate-ready digital QR code.",
   "start_url": "/",
   "scope": "/",

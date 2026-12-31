@@ -1,5 +1,5 @@
 /**
- * QR Replicate — Multi-pass scanner engine tuned for folded, creased,
+ * ReQR — Multi-pass scanner engine tuned for folded, creased,
  * shadowed, or low-contrast paper metro tickets.
  */
 (function () {

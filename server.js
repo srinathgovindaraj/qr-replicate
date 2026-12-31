@@ -55,7 +55,7 @@ const server = http.createServer((req, res) => {
 
   if (pathname === '/healthz') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-    res.end(JSON.stringify({ status: 'ok', service: 'qr-replicate' }));
+    res.end(JSON.stringify({ status: 'ok', service: 'reqr' }));
     return;
   }
 
@@ -102,5 +102,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`QR Replicate running at http://localhost:${PORT}`);
+  console.log(`ReQR running at http://localhost:${PORT}`);
 });

@@ -1,5 +1,5 @@
 /**
- * QR Replicate — Application Controller
+ * ReQR — Application Controller
  * Minimalist transit-pass UI replicating folded paper metro ticket QR codes verbatim.
  */
 (function () {
@@ -720,7 +720,7 @@
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '');
-      const fileName = `qr-replicate-${safeName || 'ticket'}.png`;
+      const fileName = `reqr-${safeName || 'ticket'}.png`;
 
       // Prefer native iPhone Share Sheet (Save Image to Photos / AirDrop / WhatsApp)
       if (navigator.canShare && navigator.share) {

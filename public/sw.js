@@ -1,4 +1,4 @@
-const CACHE_NAME = 'qr-replicate-v7';
+const CACHE_NAME = 'reqr-v8';
 const APP_ASSETS = [
   '/',
   '/index.html',

@@ -1,5 +1,5 @@
 {
-  "name": "qr-replicate",
+  "name": "reqr",
   "version": "1.0.0",
   "description": "Scan creased or folded paper metro tickets and instantly replicate a razor-sharp, gate-ready digital QR code.",
   "main": "server.js",
