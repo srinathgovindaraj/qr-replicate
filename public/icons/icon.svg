@@ -3,38 +3,28 @@
     <clipPath id="tile">
       <rect width="128" height="128" rx="28"/>
     </clipPath>
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1E293B"/>
-      <stop offset="100%" stop-color="#0F172A"/>
-    </linearGradient>
-    <linearGradient id="tealGrad" x1="26" y1="26" x2="104" y2="104" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2DD4BF"/>
-      <stop offset="100%" stop-color="#0D9488"/>
-    </linearGradient>
   </defs>
 
   <g clip-path="url(#tile)">
-    <!-- Graphite duotone base with diagonal architectural split -->
-    <rect width="128" height="128" fill="url(#bgGrad)"/>
-    <polygon points="128,22 128,128 22,128" fill="#162235"/>
-    <!-- Hairline teal metro-line diagonal accent -->
-    <line x1="16" y1="128" x2="128" y2="16" stroke="#14B8A6" stroke-width="1.5" stroke-opacity="0.22"/>
+    <!-- Solid primary orange badge (single application primary colour) -->
+    <rect width="128" height="128" fill="#F94A1E"/>
+    <polygon points="128,22 128,128 22,128" fill="#E84016"/>
 
-    <!-- Symmetric 2x2 QR + Metro Pass Badge centered on 26..102 -->
+    <!-- Symmetric 2x2 QR + Metro Pass Badge centered on 28..100 -->
     <!-- Top-left finder -->
     <rect x="28" y="28" width="28" height="28" rx="7" fill="none" stroke="#FFFFFF" stroke-width="6.5"/>
-    <rect x="38" y="38" width="8" height="8" rx="2.5" fill="url(#tealGrad)"/>
+    <rect x="38" y="38" width="8" height="8" rx="2.5" fill="#FFFFFF"/>
 
     <!-- Top-right finder -->
     <rect x="72" y="28" width="28" height="28" rx="7" fill="none" stroke="#FFFFFF" stroke-width="6.5"/>
-    <rect x="82" y="38" width="8" height="8" rx="2.5" fill="url(#tealGrad)"/>
+    <rect x="82" y="38" width="8" height="8" rx="2.5" fill="#FFFFFF"/>
 
     <!-- Bottom-left finder -->
     <rect x="28" y="72" width="28" height="28" rx="7" fill="none" stroke="#FFFFFF" stroke-width="6.5"/>
-    <rect x="38" y="82" width="8" height="8" rx="2.5" fill="url(#tealGrad)"/>
+    <rect x="38" y="82" width="8" height="8" rx="2.5" fill="#FFFFFF"/>
 
-    <!-- Bottom-right aligned metro-track curve + bright teal station node (flush to 100,100) -->
-    <path d="M72 72 H86 A14 14 0 0 1 100 86 V100" fill="none" stroke="url(#tealGrad)" stroke-width="7.5" stroke-linecap="round"/>
-    <circle cx="77" cy="94" r="6.5" fill="#2DD4BF"/>
+    <!-- Bottom-right flush metro-track curve + station node -->
+    <path d="M72 72 H86 A14 14 0 0 1 100 86 V100" fill="none" stroke="#FFFFFF" stroke-width="7.5" stroke-linecap="round"/>
+    <circle cx="77" cy="94" r="6.5" fill="#FFFFFF"/>
   </g>
 </svg>

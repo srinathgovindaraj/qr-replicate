@@ -1,9 +1,9 @@
 /**
- * ReQR — Multi-pass scanner engine tuned for folded, creased,
- * shadowed, or low-contrast paper metro tickets.
+ * ReQR — High-reliability multi-pass QR scanner engine tuned for
+ * folded, creased, faded, or tiny paper metro tickets on mobile cameras.
  */
 (function () {
-  const MAX_DECODE_DIM = 1100;
+  const MAX_DECODE_DIM = 1280;
 
   let nativeDetector = null;
   if ('BarcodeDetector' in window) {
@@ -19,7 +19,6 @@
     try {
       const decoder = new TextDecoder('utf-8', { fatal: true });
       const text = decoder.decode(bytes);
-      // Detect non-printable control chars (excluding tab, LF, CR)
       let hasControl = false;
       for (let i = 0; i < text.length; i++) {
         const code = text.charCodeAt(i);
@@ -34,7 +33,24 @@
     }
   }
 
-  function normalizeJsQRResult(result, method) {
+  function mapLocation(loc, sx, sy, scaleX, scaleY) {
+    if (!loc) return null;
+    const pt = (p) =>
+      p
+        ? {
+            x: sx + p.x / scaleX,
+            y: sy + p.y / scaleY,
+          }
+        : null;
+    return {
+      topLeftCorner: pt(loc.topLeftCorner),
+      topRightCorner: pt(loc.topRightCorner),
+      bottomRightCorner: pt(loc.bottomRightCorner),
+      bottomLeftCorner: pt(loc.bottomLeftCorner),
+    };
+  }
+
+  function normalizeJsQRResult(result, method, cropInfo) {
     if (!result) return null;
     const rawBytes =
       result.binaryData && result.binaryData.length
@@ -46,8 +62,7 @@
     if (!text && rawBytes && rawBytes.length > 0) {
       isBinary = true;
     } else if (rawBytes && rawBytes.length > 0) {
-      const check = decodeBytesToText(rawBytes);
-      isBinary = check.isBinary;
+      isBinary = decodeBytesToText(rawBytes).isBinary;
     }
 
     return {
@@ -57,24 +72,37 @@
       byteLength: rawBytes ? rawBytes.length : new TextEncoder().encode(text).length,
       version: result.version || null,
       method,
+      location: cropInfo
+        ? mapLocation(result.location, cropInfo.sx, cropInfo.sy, cropInfo.scaleX, cropInfo.scaleY)
+        : result.location || null,
     };
   }
 
-  function tryJsQR(imageData, method) {
+  function tryJsQR(imageData, method, cropInfo) {
     if (typeof window.jsQRLib !== 'function') return null;
     const res = window.jsQRLib(imageData.data, imageData.width, imageData.height, {
       inversionAttempts: 'attemptBoth',
     });
-    return normalizeJsQRResult(res, method);
+    return normalizeJsQRResult(res, method, cropInfo);
   }
 
-  async function tryNativeDetector(canvas, method) {
+  async function tryNativeDetector(canvas, method, cropInfo) {
     if (!nativeDetector) return null;
     try {
       const codes = await nativeDetector.detect(canvas);
       if (codes && codes.length > 0 && codes[0].rawValue) {
         const text = codes[0].rawValue;
         const encoded = new TextEncoder().encode(text);
+        let location = null;
+        if (codes[0].cornerPoints && codes[0].cornerPoints.length === 4 && cropInfo) {
+          const cp = codes[0].cornerPoints;
+          location = {
+            topLeftCorner: { x: cropInfo.sx + cp[0].x / cropInfo.scaleX, y: cropInfo.sy + cp[0].y / cropInfo.scaleY },
+            topRightCorner: { x: cropInfo.sx + cp[1].x / cropInfo.scaleX, y: cropInfo.sy + cp[1].y / cropInfo.scaleY },
+            bottomRightCorner: { x: cropInfo.sx + cp[2].x / cropInfo.scaleX, y: cropInfo.sy + cp[2].y / cropInfo.scaleY },
+            bottomLeftCorner: { x: cropInfo.sx + cp[3].x / cropInfo.scaleX, y: cropInfo.sy + cp[3].y / cropInfo.scaleY },
+          };
+        }
         return {
           text,
           binaryBytes: null,
@@ -82,6 +110,7 @@
           byteLength: encoded.length,
           version: null,
           method,
+          location,
         };
       }
     } catch {
@@ -106,8 +135,8 @@
     }
 
     const total = width * height;
-    const lowCut = Math.floor(total * 0.03);
-    const highCut = Math.floor(total * 0.97);
+    const lowCut = Math.floor(total * 0.02);
+    const highCut = Math.floor(total * 0.98);
 
     let minVal = 0;
     let sum = 0;
@@ -134,12 +163,49 @@
       let v = ((gray[p] - minVal) * 255) / span;
       if (v < 0) v = 0;
       else if (v > 255) v = 255;
-      // Mild S-curve push to separate thermal black from paper background
-      const c = v < 128 ? v * 0.85 : 255 - (255 - v) * 0.85;
+      // Clean S-curve separates dark thermal ink from paper
+      const c = v < 128 ? v * 0.78 : 255 - (255 - v) * 0.78;
       out[i] = c;
       out[i + 1] = c;
       out[i + 2] = c;
       out[i + 3] = 255;
+    }
+
+    return new ImageData(out, width, height);
+  }
+
+  /**
+   * Mild unsharp-style edge boost on grayscale luminance for slightly soft camera focus.
+   */
+  function createSharpenedImageData(source) {
+    const { width, height, data } = source;
+    const out = new Uint8ClampedArray(data.length);
+    const gray = new Uint8Array(width * height);
+
+    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+      gray[p] = (data[i] * 77 + data[i + 1] * 150 + data[i + 2] * 29) >> 8;
+    }
+
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const idx = y * width + x;
+        let v = gray[idx];
+        if (x > 0 && x < width - 1 && y > 0 && y < height - 1) {
+          v =
+            gray[idx] * 5 -
+            gray[idx - 1] -
+            gray[idx + 1] -
+            gray[idx - width] -
+            gray[idx + width];
+          if (v < 0) v = 0;
+          else if (v > 255) v = 255;
+        }
+        const p = idx * 4;
+        out[p] = v;
+        out[p + 1] = v;
+        out[p + 2] = v;
+        out[p + 3] = 255;
+      }
     }
 
     return new ImageData(out, width, height);
@@ -168,7 +234,7 @@
       }
     }
 
-    const radius = Math.max(8, Math.floor(Math.min(width, height) / 16));
+    const radius = Math.max(8, Math.floor(Math.min(width, height) / 14));
     const thresholdFactor = 1 - (sensitivity ?? 0.14);
 
     for (let y = 0; y < height; y++) {
@@ -197,83 +263,145 @@
     return new ImageData(out, width, height);
   }
 
+  function drawRegion(canvas, sourceEl, sx, sy, sw, sh, maxDim) {
+    const scale = Math.min(1, maxDim / Math.max(sw, sh));
+    const dw = Math.max(1, Math.round(sw * scale));
+    const dh = Math.max(1, Math.round(sh * scale));
+
+    if (canvas.width !== dw || canvas.height !== dh) {
+      canvas.width = dw;
+      canvas.height = dh;
+    }
+
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(sourceEl, sx, sy, sw, sh, 0, 0, dw, dh);
+    return {
+      ctx,
+      width: dw,
+      height: dh,
+      cropInfo: { sx, sy, scaleX: dw / sw, scaleY: dh / sh },
+    };
+  }
+
   function createScaledCanvas(sourceEl, srcW, srcH, maxDim, cropRatio) {
     const crop = cropRatio || 1;
     const cw = Math.floor(srcW * crop);
     const ch = Math.floor(srcH * crop);
     const sx = Math.floor((srcW - cw) / 2);
     const sy = Math.floor((srcH - ch) / 2);
-
-    const scale = Math.min(1, maxDim / Math.max(cw, ch));
-    const dw = Math.max(1, Math.round(cw * scale));
-    const dh = Math.max(1, Math.round(ch * scale));
-
     const canvas = document.createElement('canvas');
-    canvas.width = dw;
-    canvas.height = dh;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(sourceEl, sx, sy, cw, ch, 0, 0, dw, dh);
-    return { canvas, ctx, width: dw, height: dh };
+    const info = drawRegion(canvas, sourceEl, sx, sy, cw, ch, maxDim);
+    return { canvas, ...info };
   }
 
   /**
-   * Fast scan for live video frames.
-   * When boost is true, runs local adaptive thresholding and mirrors enhanced view if requested.
+   * High-reliability live video frame scanner.
+   * Cycles between full-res center square ROI (best for small paper tickets on iPhone),
+   * full frame, contrast-stretch, sharpen, tight zoom crop, and adaptive threshold.
    */
-  async function scanVideoFrame(video, workCanvas, boost, previewCanvas) {
+  async function scanVideoFrame(video, workCanvas, options) {
     const vw = video.videoWidth;
     const vh = video.videoHeight;
     if (!vw || !vh) return null;
 
-    const maxDim = boost ? 640 : 720;
-    const scale = Math.min(1, maxDim / Math.max(vw, vh));
-    const dw = Math.max(1, Math.round(vw * scale));
-    const dh = Math.max(1, Math.round(vh * scale));
+    const opts = options || {};
+    const tick = opts.tick || 0;
+    const forceBoost = Boolean(opts.boost);
+    const softwareZoom = Math.max(1, Number(opts.zoom) || 1);
+    const previewCanvas = opts.previewCanvas || null;
 
-    if (workCanvas.width !== dw || workCanvas.height !== dh) {
-      workCanvas.width = dw;
-      workCanvas.height = dh;
-    }
+    // Effective source viewport after software zoom
+    const zw = vw / softwareZoom;
+    const zh = vh / softwareZoom;
+    const zsx = (vw - zw) / 2;
+    const zsy = (vh - zh) / 2;
 
-    const ctx = workCanvas.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(video, 0, 0, dw, dh);
+    // Square ROI matching the center viewfinder reticle (full native sharpness)
+    const minSide = Math.min(zw, zh);
+    const roiSize = Math.round(minSide * 0.78);
+    const roiX = Math.round((vw - roiSize) / 2);
+    const roiY = Math.round((vh - roiSize) / 2);
 
-    // 1. Native hardware detector first when not forcing visual crease boost
-    if (!boost && nativeDetector) {
-      const nativeRes = await tryNativeDetector(workCanvas, 'Live Scan');
+    // 1. Always try native hardware BarcodeDetector on full zoomed frame when available
+    if (!forceBoost && nativeDetector) {
+      const info = drawRegion(workCanvas, video, zsx, zsy, zw, zh, 960);
+      const nativeRes = await tryNativeDetector(workCanvas, 'Live Scan', info.cropInfo);
       if (nativeRes) return nativeRes;
     }
 
-    const raw = ctx.getImageData(0, 0, dw, dh);
+    // 2. When user explicitly enabled Crease Boost, run live shadow-clearing preview
+    if (forceBoost) {
+      const roi = drawRegion(workCanvas, video, roiX, roiY, roiSize, roiSize, 640);
+      const raw = roi.ctx.getImageData(0, 0, roi.width, roi.height);
+      const adapted = createAdaptiveThresholdImageData(raw, 0.14);
 
-    if (!boost) {
-      const rawRes = tryJsQR(raw, 'Live Scan');
-      if (rawRes) return rawRes;
-      return null;
-    }
-
-    // 2. Crease Boost: local adaptive threshold clears fold shadows
-    const adapted = createAdaptiveThresholdImageData(raw, 0.12);
-    if (previewCanvas) {
-      if (previewCanvas.width !== dw || previewCanvas.height !== dh) {
-        previewCanvas.width = dw;
-        previewCanvas.height = dh;
+      if (previewCanvas) {
+        if (previewCanvas.width !== roi.width || previewCanvas.height !== roi.height) {
+          previewCanvas.width = roi.width;
+          previewCanvas.height = roi.height;
+        }
+        previewCanvas.getContext('2d').putImageData(adapted, 0, 0);
       }
-      previewCanvas.getContext('2d').putImageData(adapted, 0, 0);
+
+      let res = tryJsQR(adapted, 'Crease Boost', roi.cropInfo);
+      if (res) return res;
+
+      res = tryJsQR(createContrastStretchedImageData(raw), 'Contrast Boost', roi.cropInfo);
+      if (res) return res;
+
+      return tryJsQR(raw, 'Live Scan', roi.cropInfo);
     }
 
-    const boostedRes = tryJsQR(adapted, 'Crease Boost');
-    if (boostedRes) return boostedRes;
+    // 3. Auto multi-pass cycle (lightweight per tick so UI stays silky 60fps on iPhone 17)
+    const mode = tick % 6;
 
-    const stretched = createContrastStretchedImageData(raw);
-    const stretchRes = tryJsQR(stretched, 'Contrast Boost');
-    if (stretchRes) return stretchRes;
+    if (mode === 0) {
+      // Full-res center reticle ROI — catches crisp small paper metro QR codes
+      const roi = drawRegion(workCanvas, video, roiX, roiY, roiSize, roiSize, 720);
+      const raw = roi.ctx.getImageData(0, 0, roi.width, roi.height);
+      return tryJsQR(raw, 'Live Scan', roi.cropInfo);
+    }
 
-    return tryJsQR(raw, 'Live Scan');
+    if (mode === 1) {
+      // Full zoomed frame — catches QR even when held off-center
+      const full = drawRegion(workCanvas, video, zsx, zsy, zw, zh, 880);
+      const raw = full.ctx.getImageData(0, 0, full.width, full.height);
+      return tryJsQR(raw, 'Live Scan', full.cropInfo);
+    }
+
+    if (mode === 2) {
+      // Contrast-stretched ROI — lifts faded thermal ink
+      const roi = drawRegion(workCanvas, video, roiX, roiY, roiSize, roiSize, 640);
+      const raw = roi.ctx.getImageData(0, 0, roi.width, roi.height);
+      return tryJsQR(createContrastStretchedImageData(raw), 'Contrast Boost', roi.cropInfo);
+    }
+
+    if (mode === 3) {
+      // Tight center ROI (54%) — great when holding phone back 15-20 cm for sharp macro focus
+      const tight = Math.round(minSide * 0.54);
+      const tx = Math.round((vw - tight) / 2);
+      const ty = Math.round((vh - tight) / 2);
+      const info = drawRegion(workCanvas, video, tx, ty, tight, tight, 640);
+      const raw = info.ctx.getImageData(0, 0, info.width, info.height);
+      return tryJsQR(raw, 'Auto Zoom', info.cropInfo);
+    }
+
+    if (mode === 4) {
+      // Adaptive threshold ROI — erases shadows across folded paper creases
+      const roi = drawRegion(workCanvas, video, roiX, roiY, roiSize, roiSize, 560);
+      const raw = roi.ctx.getImageData(0, 0, roi.width, roi.height);
+      return tryJsQR(createAdaptiveThresholdImageData(raw, 0.14), 'Crease Boost', roi.cropInfo);
+    }
+
+    // mode === 5: mild edge sharpen — recovers slightly soft close-up focus
+    const roi = drawRegion(workCanvas, video, roiX, roiY, roiSize, roiSize, 640);
+    const raw = roi.ctx.getImageData(0, 0, roi.width, roi.height);
+    return tryJsQR(createSharpenedImageData(raw), 'Focus Boost', roi.cropInfo);
   }
 
   /**
-   * Thorough multi-pass decoder for uploaded photos, dropped images, or pasted screenshots.
+   * Thorough multi-pass decoder for snapped/uploaded photos and pasted screenshots.
    */
   async function decodeImageSource(sourceEl, srcW, srcH) {
     // Pass 1: full frame
@@ -285,37 +413,41 @@
     res = tryJsQR(fullData, 'Photo Scan');
     if (res) return res;
 
-    // Pass 2: contrast-stretched grayscale (faded thermal paper)
-    const stretched = createContrastStretchedImageData(fullData);
-    res = tryJsQR(stretched, 'Contrast Boost');
+    // Pass 2: contrast-stretched grayscale
+    res = tryJsQR(createContrastStretchedImageData(fullData), 'Contrast Boost');
     if (res) return res;
 
-    // Pass 3: local adaptive threshold (erases fold/crease shadows)
-    for (const sensitivity of [0.13, 0.08, 0.2]) {
-      const adapted = createAdaptiveThresholdImageData(fullData, sensitivity);
-      res = tryJsQR(adapted, 'Crease Boost');
+    // Pass 3: sharpened luminance
+    res = tryJsQR(createSharpenedImageData(fullData), 'Focus Boost');
+    if (res) return res;
+
+    // Pass 4: Bradley-Roth local adaptive threshold (multiple sensitivities)
+    for (const sensitivity of [0.14, 0.09, 0.2]) {
+      res = tryJsQR(createAdaptiveThresholdImageData(fullData, sensitivity), 'Crease Boost');
       if (res) return res;
     }
 
-    // Pass 4: downscaled pass (smooths heavy grain or halftone noise)
-    const medium = createScaledCanvas(sourceEl, srcW, srcH, 600, 1);
+    // Pass 5: downscaled pass (reduces noise/grain)
+    const medium = createScaledCanvas(sourceEl, srcW, srcH, 680, 1);
     const medData = medium.ctx.getImageData(0, 0, medium.width, medium.height);
     res = tryJsQR(medData, 'Resampled Scan');
     if (res) return res;
     res = tryJsQR(createAdaptiveThresholdImageData(medData, 0.14), 'Crease Boost');
     if (res) return res;
 
-    // Pass 5: center crop (68%) for cluttered photos where the ticket is small
-    const cropped = createScaledCanvas(sourceEl, srcW, srcH, 800, 0.68);
-    res = await tryNativeDetector(cropped.canvas, 'Crop Scan');
-    if (res) return res;
-    const cropData = cropped.ctx.getImageData(0, 0, cropped.width, cropped.height);
-    res = tryJsQR(cropData, 'Crop Scan');
-    if (res) return res;
-    res = tryJsQR(createContrastStretchedImageData(cropData), 'Crop + Contrast');
-    if (res) return res;
-    res = tryJsQR(createAdaptiveThresholdImageData(cropData, 0.14), 'Crop + Crease Boost');
-    if (res) return res;
+    // Pass 6: center crops (68% and 48%) for tiny tickets in high-res photos
+    for (const ratio of [0.68, 0.48]) {
+      const cropped = createScaledCanvas(sourceEl, srcW, srcH, 860, ratio);
+      res = await tryNativeDetector(cropped.canvas, 'Crop Scan');
+      if (res) return res;
+      const cropData = cropped.ctx.getImageData(0, 0, cropped.width, cropped.height);
+      res = tryJsQR(cropData, 'Crop Scan');
+      if (res) return res;
+      res = tryJsQR(createContrastStretchedImageData(cropData), 'Crop + Contrast');
+      if (res) return res;
+      res = tryJsQR(createAdaptiveThresholdImageData(cropData, 0.14), 'Crop + Crease Boost');
+      if (res) return res;
+    }
 
     return null;
   }
