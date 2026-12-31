@@ -1,4 +1,4 @@
-const CACHE_NAME = 'reqr-v8';
+const CACHE_NAME = 'reqr-v9';
 const APP_ASSETS = [
   '/',
   '/index.html',
@@ -39,8 +39,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname === '/healthz') return;
 
-  // Cache-first for versioned vendor bundle; network-first for HTML/CSS/JS so updates load immediately
-  const isVendor = url.pathname.startsWith('/vendor/') || url.pathname.startsWith('/icons/');
+  // Cache-first only for heavy versioned vendor bundle; network-first for app shell and icons
+  const isVendor = url.pathname.startsWith('/vendor/');
   if (isVendor) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
