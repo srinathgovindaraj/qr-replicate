@@ -14,6 +14,8 @@ node_modules/
 .gitconfig
 .gradle/
 .local/
+.npm/
+.expo/
 .profile
 srinathgovindaraj/
 upload/

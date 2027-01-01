@@ -1,38 +1,67 @@
 {
   "expo": {
     "name": "ReQR",
-    "slug": "reqr",
+    "slug": "qr-replicate",
+    "scheme": "qr-replicate",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
-    "backgroundColor": "#FFFFFF",
-    "splash": {
-      "backgroundColor": "#FFFFFF",
-      "resizeMode": "contain"
-    },
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#F8FAFC",
+    "newArchEnabled": true,
     "ios": {
       "supportsTablet": false,
+      "bundleIdentifier": "com.qrreplicate.app",
       "infoPlist": {
-        "NSCameraUsageDescription": "ReQR uses the camera to scan paper metro ticket QR codes and create a crisp digital copy."
+        "NSCameraUsageDescription": "ReQR uses the camera to scan your physical metro ticket QR code and reproduce it digitally on your device.",
+        "NSPhotoLibraryUsageDescription": "ReQR accesses a selected photo solely on your device to decode a QR code from your gallery."
       }
     },
     "android": {
+      "package": "com.qrreplicate.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#F94A1E"
+        "backgroundColor": "#111827"
       },
       "permissions": [
         "android.permission.CAMERA"
       ]
     },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
     "plugins": [
+      "expo-router",
       [
         "expo-camera",
         {
-          "cameraPermission": "ReQR uses the camera to scan paper metro ticket QR codes."
+          "cameraPermission": "ReQR uses the camera to scan your physical metro ticket QR code."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "ReQR accesses a selected image locally to decode its QR code."
+        }
+      ],
+      "expo-sqlite",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 96,
+          "resizeMode": "contain",
+          "backgroundColor": "#F8FAFC",
+          "dark": {
+            "backgroundColor": "#0F172A"
+          }
         }
       ]
-    ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }
